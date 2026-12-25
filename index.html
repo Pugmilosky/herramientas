@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Convertir HEIC a JPG gratis, sin subir tus fotos</title>
+<meta name="description" content="Convertí fotos HEIC de iPhone a JPG gratis. La conversión se hace en tu dispositivo: tus fotos no se suben a ningún servidor.">
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--txt:#1c2030;--sub:#5b6275;--ac:#3454d1;--line:#dde1ee}
+@media(prefers-color-scheme:dark){:root{--bg:#12141c;--card:#1b1e2a;--txt:#eceef5;--sub:#a3a9bc;--ac:#8aa0ff;--line:#2e3243}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.6 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:28px 18px}
+h1{font-size:1.7rem;line-height:1.25;margin:0 0 8px}
+p{color:var(--sub)}
+#zona{display:block;background:var(--card);border:2px dashed var(--ac);border-radius:14px;padding:36px 16px;text-align:center;cursor:pointer}
+#zona.sobre{background:var(--line)}
+#zona:focus-within{outline:3px solid var(--ac)}
+#archivos{position:absolute;opacity:0;width:1px;height:1px}
+ul{list-style:none;padding:0}
+li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px;display:flex;gap:12px;align-items:center}
+li img{width:56px;height:56px;object-fit:cover;border-radius:6px}
+li span{flex:1;min-width:0;overflow-wrap:anywhere}
+li a{background:var(--ac);color:var(--bg);padding:8px 14px;border-radius:8px;text-decoration:none;font-weight:600}
+h2{font-size:1.15rem;margin:30px 0 4px}
+</style>
+</head>
+<body>
+<main>
+<h1>Convertir HEIC a JPG</h1>
+<p>Gratis y sin registro. Tus fotos no se suben a ningún lado: se convierten en tu propio dispositivo.</p>
+<label id="zona">
+  <input type="file" id="archivos" accept=".heic,.heif,image/heic,image/heif" multiple>
+  <strong>Tocá para elegir fotos</strong><br>o arrastralas acá
+</label>
+<ul id="lista" aria-live="polite"></ul>
+
+<!-- Espacio para el anuncio de AdSense (pegar el código cuando aprueben el sitio) -->
+
+<h2>¿Qué es un archivo HEIC?</h2>
+<p>Es el formato en el que muchos iPhone guardan las fotos. Ocupa menos espacio que JPG, pero algunos programas y páginas no lo aceptan.</p>
+<h2>¿Cómo se convierte?</h2>
+<p>Elegí una o varias fotos, esperá unos segundos y tocá “Descargar” en cada una.</p>
+<h2>¿Se pierde calidad?</h2>
+<p>JPG comprime la imagen, así que hay una pérdida mínima. Usamos calidad 92%, y en general no se nota.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/iife/heic-to.js"></script>
+<script>
+const zona = document.getElementById('zona'), input = document.getElementById('archivos'), lista = document.getElementById('lista');
+let cola = Promise.resolve();
+
+function agregar(files) {
+  for (const f of files) {
+    const li = document.createElement('li'), texto = document.createElement('span');
+    texto.textContent = f.name + ' — en espera…';
+    li.append(texto); lista.append(li);
+    cola = cola.then(() => convertir(f, li, texto)); // de a una, para no trabar el celular
+  }
+}
+
+async function convertir(f, li, texto) {
+  texto.textContent = f.name + ' — convirtiendo…';
+  try {
+    const jpg = await HeicTo({ blob: f, type: 'image/jpeg', quality: 0.92 });
+    const url = URL.createObjectURL(jpg);
+    const nombre = f.name.replace(/\.(heic|heif)$/i, '') + '.jpg';
+    const img = new Image(); img.src = url; img.alt = '';
+    const a = document.createElement('a'); a.href = url; a.download = nombre; a.textContent = 'Descargar';
+    texto.textContent = nombre;
+    li.prepend(img); li.append(a);
+  } catch (e) {
+    texto.textContent = f.name + ' — no se pudo convertir. ¿Es un archivo HEIC?';
+  }
+}
+
+input.addEventListener('change', () => { agregar(input.files); input.value = ''; });
+zona.addEventListener('dragover', e => { e.preventDefault(); zona.classList.add('sobre'); });
+zona.addEventListener('dragleave', () => zona.classList.remove('sobre'));
+zona.addEventListener('drop', e => { e.preventDefault(); zona.classList.remove('sobre'); agregar(e.dataTransfer.files); });
+</script>
+</body>
+</html>
